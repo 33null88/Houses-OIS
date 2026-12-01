@@ -27,6 +27,13 @@ h3,
 .disp {
   font-family: "Unbounded", "Onest", system-ui, sans-serif;
 }
+.ic {
+  width: 1em;
+  height: 1em;
+  display: inline-block;
+  flex: none;
+  vertical-align: -0.16em;
+}
 #bg {
   position: fixed;
   inset: 0;

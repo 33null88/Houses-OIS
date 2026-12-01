@@ -3,33 +3,57 @@ const HOUSES = [
   {
     id: "luna",
     col: "#8fb0ff",
-    em: "🌙",
-    suf: "",
-    s: [],
+    em: "moon",
+    names: ["6V", "5V"],
+    s: [0, 0],
   },
   {
     id: "solis",
     col: "#ffb52e",
-    em: "☀️",
-    suf: "",
-    s: [],
+    em: "sun",
+    names: ["5B", "6B"],
+    s: [0, 0],
   },
   {
     id: "terra",
     col: "#3fd68a",
-    em: "🌍",
-    suf: "",
-    s: [],
+    em: "globe",
+    names: ["5A", "6A"],
+    s: [0, 0],
   },
 ];
 const POINTS = [
-  ["🏆", "p1"],
-  ["📚", "p2"],
-  ["🎯", "p3"],
-  ["💡", "p4"],
-  ["🎤", "p5"],
-  ["🌟", "p6"],
+  ["trophy", "p1"],
+  ["books", "p2"],
+  ["target", "p3"],
+  ["bulb", "p4"],
+  ["mic", "p5"],
+  ["star", "p6"],
 ];
+
+/* ---------- ICONS (inline SVG, currentColor) ---------- */
+const ICONS = {
+  moon: '<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>',
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+  globe:
+    '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a15 15 0 0 1 0 18M12 3a15 15 0 0 0 0 18"/>',
+  trophy:
+    '<path d="M7 4h10v4a5 5 0 0 1-10 0V4z"/><path d="M7 6H4v1a4 4 0 0 0 4 4M17 6h3v1a4 4 0 0 1-4 4M12 13v4M8.5 21h7M10 21v-2.5h4V21"/>',
+  books:
+    '<path d="M5 4h9a2 2 0 0 1 2 2v14H7a2 2 0 0 1-2-2V4z"/><path d="M16 6h3v14H9M8 8h5M8 11h5"/>',
+  target:
+    '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.4"/>',
+  bulb: '<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.7.7 1 1.5 1 2.5h6c0-1 .3-1.8 1-2.5A6 6 0 0 0 12 3z"/>',
+  mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M9 21h6"/>',
+  star: '<path d="M12 3l2.6 5.3 5.9.9-4.3 4.2 1 5.9L12 16.9 6.8 19.3l1-5.9L3.5 9.2l5.9-.9L12 3z"/>',
+  home: '<path d="M4 11l8-7 8 7M6 10v9h12v-9"/>',
+  bank: '<path d="M4 21h16M6 21V10M10 21V10M14 21V10M18 21V10M4 10l8-5 8 5M4 10h16"/>',
+  chart: '<path d="M4 20h16M7 20v-6M12 20V8M17 20v-9"/>',
+  compass:
+    '<circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5 5-2z"/>',
+};
+const icon = (name, cls = "ic") =>
+  `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name] || ""}</svg>`;
 
 /* ---------- TRANSLATIONS ---------- */
 const T = {
@@ -243,9 +267,9 @@ for (const l in X) Object.assign(T[l], X[l]);
 HOUSES.forEach((h) => (h.col = `var(--${h.id})`));
 /* sample breakdown by activity (sums equal house totals) */
 const CAT = {
-  luna: [],
-  solis: [],
-  terra: [],
+  luna: [0, 0, 0, 0, 0, 0],
+  solis: [0, 0, 0, 0, 0, 0],
+  terra: [0, 0, 0, 0, 0, 0],
 };
 const $ = (q) => document.querySelector(q),
   $$ = (q) => [...document.querySelectorAll(q)],
@@ -259,7 +283,10 @@ const DEF = {
 };
 let ST = { ...DEF };
 try {
-  Object.assign(ST, JSON.parse(localStorage.getItem("hs-set") || "{}"));
+  const saved = JSON.parse(localStorage.getItem("hs-set") || "{}");
+  for (const k of Object.keys(DEF)) {
+    if (typeof saved[k] === typeof DEF[k]) ST[k] = saved[k];
+  }
 } catch (e) {}
 let lang = T[ST.lang] ? ST.lang : "en";
 ST.lang = lang;
@@ -268,28 +295,28 @@ function dash() {
   const h = HOUSES[cur],
     tot = total(h),
     all = HOUSES.reduce((a, x) => a + total(x), 0),
-    sh = tot / all;
+    sh = all ? tot / all : 0;
   const rk = [...HOUSES].sort((a, b) => total(b) - total(a)).indexOf(h) + 1,
-    bi = h.s.indexOf(Math.max(...h.s)),
+    bi = h.s.length ? h.s.indexOf(Math.max(...h.s)) : 0,
     cat = CAT[h.id],
-    cm = Math.max(...cat);
+    cm = Math.max(1, ...cat);
   const st = (k, v) =>
     `<div class="glass hov p-5"><p class="text-sm" style="color:var(--mute)">${tr(k)}</p><p class="disp text-3xl font-bold mt-2" style="color:var(--acc)">${v}</p></div>`;
   $("#tabs").innerHTML = HOUSES.map(
     (x, i) =>
-      `<button role="tab" aria-selected="${i === cur}" data-i="${i}" class="tab px-4 py-2 rounded-full text-sm font-semibold" style="--acc:${x.col}">${x.em} ${nm(x)}</button>`,
+      `<button role="tab" aria-selected="${i === cur}" data-i="${i}" class="tab px-4 py-2 rounded-full text-sm font-semibold" style="--acc:${x.col}">${icon(x.em)} ${nm(x)}</button>`,
   ).join("");
   const d = $("#dashBody");
   d.style.setProperty("--acc", h.col);
-  d.innerHTML = `<div class="grid grid-cols-2 lg:grid-cols-4 gap-4">${st("d_total", tot)}${st("d_rank", "#" + rk)}${st("d_avg", (tot / h.s.length).toFixed(1))}${st("d_best", bi + 1 + h.suf)}</div>
+  d.innerHTML = `<div class="grid grid-cols-2 lg:grid-cols-4 gap-4">${st("d_total", tot)}${st("d_rank", "#" + rk)}${st("d_avg", (tot / h.s.length).toFixed(1))}${st("d_best", h.names[bi] || "—")}</div>
   <div class="grid lg:grid-cols-5 gap-4 mt-4">
     <div class="glass tilt p-6 lg:col-span-2 flex items-center gap-6">
       <svg viewBox="0 0 100 100" class="w-32 h-32 -rotate-90 flex-none" aria-hidden="true"><circle cx="50" cy="50" r="42" fill="none" stroke="var(--line)" stroke-width="10"/><circle cx="50" cy="50" r="42" fill="none" stroke="var(--acc)" stroke-width="10" stroke-linecap="round" stroke-dasharray="${(sh * 263.9).toFixed(1)} 264"/></svg>
       <div><p class="disp text-4xl font-bold" style="color:var(--acc)">${Math.round(sh * 100)}%</p><p class="mt-1 text-sm" style="color:var(--mute)">${tr("d_share")}</p></div>
     </div>
-    <div class="glass p-6 lg:col-span-3"><h3 class="font-bold mb-4">${tr("d_cat")}</h3><ul class="space-y-3">${cat.map((v, i) => `<li class="flex items-center gap-3 text-sm"><span class="w-6">${POINTS[i][0]}</span><span class="w-28 sm:w-44 truncate text-xs sm:text-sm" style="color:var(--mute)">${tr(POINTS[i][1])}</span><div class="bar flex-1"><i data-w="${(v / cm) * 100}" style="background:var(--acc)"></i></div><span class="w-6 text-right font-semibold">${v}</span></li>`).join("")}</ul></div>
+    <div class="glass p-6 lg:col-span-3"><h3 class="font-bold mb-4">${tr("d_cat")}</h3><ul class="space-y-3">${cat.map((v, i) => `<li class="flex items-center gap-3 text-sm"><span class="w-6">${icon(POINTS[i][0])}</span><span class="w-28 sm:w-44 truncate text-xs sm:text-sm" style="color:var(--mute)">${tr(POINTS[i][1])}</span><div class="bar flex-1"><i data-w="${(v / cm) * 100}" style="background:var(--acc)"></i></div><span class="w-6 text-right font-semibold">${v}</span></li>`).join("")}</ul></div>
   </div>
-  <div class="glass p-6 mt-4"><h3 class="font-bold mb-4">${tr("d_cls")}</h3><div class="grid grid-cols-4 sm:grid-cols-6 lg:grid-cols-11 gap-2">${h.s.map((v, i) => `<div class="hov rounded-xl p-3 text-center" title="${tr("cls")} ${i + 1}${h.suf}: ${v}" style="background:color-mix(in srgb,var(--acc) ${Math.round((v / MAX) * 45 + 8)}%,transparent);border:1px solid var(--line)"><p class="text-xs" style="color:var(--mute)">${i + 1}${h.suf}</p><p class="disp font-bold">${v}</p></div>`).join("")}</div></div>`;
+  <div class="glass p-6 mt-4"><h3 class="font-bold mb-4">${tr("d_cls")}</h3><div class="grid grid-cols-4 sm:grid-cols-6 lg:grid-cols-11 gap-2">${h.s.map((v, i) => `<div class="hov rounded-xl p-3 text-center" title="${tr("cls")} ${h.names[i]}: ${v}" style="background:color-mix(in srgb,var(--acc) ${Math.round((v / MAX) * 45 + 8)}%,transparent);border:1px solid var(--line)"><p class="text-xs" style="color:var(--mute)">${h.names[i]}</p><p class="disp font-bold">${v}</p></div>`).join("")}</div></div>`;
   $$("#rail a").forEach((a) =>
     a.setAttribute("aria-label", a.querySelector("span").textContent),
   );
@@ -303,7 +330,7 @@ function dash() {
 }
 const tr = (k) => T[lang][k] || T.en[k] || k;
 const total = (h) => h.s.reduce((a, b) => a + b, 0);
-const MAX = Math.max(...HOUSES.flatMap((h) => h.s));
+const MAX = Math.max(1, ...HOUSES.flatMap((h) => h.s));
 
 /* ---------- RENDER ---------- */
 function render() {
@@ -319,7 +346,7 @@ function render() {
   document.getElementById("houseCards").innerHTML = HOUSES.map(
     (h) => `
    <article class="glass tilt p-6" data-i="${HOUSES.indexOf(h)}" style="--acc:${h.col};border-top:3px solid ${h.col}">
-     <p class="text-4xl">${h.em}</p>
+     <p class="text-4xl" style="color:${h.col}">${icon(h.em)}</p>
      <h3 class="mt-3 text-2xl font-bold" style="color:${h.col}">${name(h)}</h3>
      <p class="mt-2" style="color:var(--mute)">${tr(h.id)}</p>
      <p class="mt-5 text-sm font-semibold">${tr("leaders")}</p>
@@ -332,17 +359,17 @@ function render() {
 
   document.getElementById("pointList").innerHTML = POINTS.map(
     (p) => `
-   <div class="glass hov p-5 flex items-center gap-3"><span class="text-2xl">${p[0]}</span><span class="font-medium">${tr(p[1])}</span></div>`,
+   <div class="glass hov p-5 flex items-center gap-3"><span class="text-2xl" style="color:var(--acc)">${icon(p[0])}</span><span class="font-medium">${tr(p[1])}</span></div>`,
   ).join("");
 
   const sorted = [...HOUSES].sort((a, b) => total(b) - total(a));
-  const top = total(sorted[0]);
+  const top = Math.max(1, total(sorted[0]));
   document.getElementById("rank").innerHTML = sorted
     .map(
       (h, i) => `
    <div>
      <div class="flex justify-between items-baseline mb-2">
-       <span class="font-semibold" style="color:${h.col}">${h.em} ${name(h)}${i === 0 ? ` <span class="text-xs ml-2 px-2 py-0.5 rounded-full" style="background:${h.col};color:var(--bg)">${tr("lead")}</span>` : ""}</span>
+        <span class="font-semibold" style="color:${h.col}">${icon(h.em)} ${name(h)}${i === 0 ? ` <span class="text-xs ml-2 px-2 py-0.5 rounded-full" style="background:${h.col};color:var(--bg)">${tr("lead")}</span>` : ""}</span>
        <span class="disp font-bold text-xl">${total(h)} <span class="text-xs font-normal" style="color:var(--mute)">${tr("pts")}</span></span>
      </div>
      <div class="bar"><i data-w="${(total(h) / top) * 100}" style="background:${h.col}"></i></div>
@@ -375,14 +402,17 @@ try {
   R.setPixelRatio(Math.min(devicePixelRatio, innerWidth < 768 ? 1.25 : 1.75));
   const S = new THREE.Scene(),
     C = new THREE.PerspectiveCamera(50, 1, 0.1, 100);
-  S.add(new THREE.AmbientLight(0x8890c0, 0.55));
-  const pl = new THREE.PointLight(0xffffff, 1.6, 60);
+  S.add(new THREE.AmbientLight(0x8890c0, 0.6));
+  const key = new THREE.DirectionalLight(0xffffff, 1.1);
+  key.position.set(4, 6, 8);
+  S.add(key);
+  const pl = new THREE.PointLight(0xffffff, 1.4, 60);
   pl.position.set(0, 2, 6);
   S.add(pl);
 
   const sp = [];
-  for (let i = 0; i < 1200; i++) {
-    const r = 20 + Math.random() * 30,
+  for (let i = 0; i < 900; i++) {
+    const r = 18 + Math.random() * 30,
       a = Math.random() * 6.283,
       b = Math.acos(2 * Math.random() - 1);
     sp.push(
@@ -404,39 +434,68 @@ try {
   );
   S.add(stars);
 
+  /* three elegant figures, one per House */
   const g = new THREE.Group();
   S.add(g);
-  const defs = [
-    [0x8fb0ff, 0.75, 0x1a2a5a, 0],
-    [0xffb52e, 1.05, 0xff9d00, 1],
-    [0x3fd68a, 0.85, 0x0b3d24, 2],
+  const cols = [0x8fb0ff, 0xffb52e, 0x3fd68a];
+  const geos = [
+    new THREE.IcosahedronGeometry(1.15, 0),
+    new THREE.OctahedronGeometry(1.3, 0),
+    new THREE.TorusKnotGeometry(0.85, 0.3, 140, 18),
   ];
-  const meshes = defs.map(([c, r, e, i]) => {
+  const meshes = geos.map((geo, i) => {
     const m = new THREE.Mesh(
-      new THREE.SphereGeometry(r, 48, 48),
+      geo,
       new THREE.MeshStandardMaterial({
-        color: c,
-        emissive: e,
-        emissiveIntensity: i === 1 ? 0.9 : 0.35,
-        roughness: 0.7,
-        metalness: 0.1,
+        color: cols[i],
+        emissive: cols[i],
+        emissiveIntensity: 0.22,
+        roughness: 0.35,
+        metalness: 0.55,
+        flatShading: true,
       }),
     );
     m.userData.a = (i * Math.PI * 2) / 3;
+    m.add(
+      new THREE.LineSegments(
+        new THREE.WireframeGeometry(geo),
+        new THREE.LineBasicMaterial({
+          color: 0xffffff,
+          transparent: true,
+          opacity: 0.12,
+        }),
+      ),
+    );
     g.add(m);
     return m;
   });
-  const ring = new THREE.Mesh(
-    new THREE.TorusGeometry(3.4, 0.012, 8, 160),
+  const core = new THREE.Mesh(
+    new THREE.SphereGeometry(0.45, 32, 32),
     new THREE.MeshBasicMaterial({
-      color: 0x6b74b8,
+      color: 0xffffff,
       transparent: true,
-      opacity: 0.5,
+      opacity: 0.85,
     }),
   );
-  ring.rotation.x = Math.PI / 2;
-  g.add(ring);
-  g.rotation.x = 0.45;
+  g.add(core);
+  const ringMat = new THREE.MeshBasicMaterial({
+    color: 0x6b74b8,
+    transparent: true,
+    opacity: 0.4,
+  });
+  const ring1 = new THREE.Mesh(
+    new THREE.TorusGeometry(3.4, 0.012, 8, 200),
+    ringMat,
+  );
+  ring1.rotation.x = Math.PI / 2;
+  g.add(ring1);
+  const ring2 = new THREE.Mesh(
+    new THREE.TorusGeometry(2.6, 0.008, 8, 180),
+    ringMat,
+  );
+  ring2.rotation.set(Math.PI / 2.6, 0.4, 0);
+  g.add(ring2);
+  g.rotation.x = 0.4;
 
   let mx = 0,
     my = 0,
@@ -468,6 +527,7 @@ try {
     const l = document.documentElement.dataset.theme === "light";
     stars.material.color.set(l ? 0x2a3170 : 0xcfd6ff);
     stars.material.opacity = l ? 0.45 : 0.8;
+    ringMat.color.set(l ? 0x9aa0c8 : 0x6b74b8);
   };
   function loop() {
     raf = 0;
@@ -482,15 +542,23 @@ try {
       0.06;
     meshes.forEach((m, i) => {
       const a = m.userData.a + t;
-      m.position.set(Math.cos(a) * 3.4, 0, Math.sin(a) * 3.4);
+      m.position.set(
+        Math.cos(a) * 3.4,
+        Math.sin(t * 1.5 + i) * 0.6,
+        Math.sin(a) * 3.4,
+      );
+      m.rotation.x += 0.004 + i * 0.001;
       m.rotation.y += 0.006;
       fz[i] += ((hv === i ? 1.5 : 1) - fz[i]) * 0.1;
       m.scale.setScalar(fz[i]);
     });
+    core.scale.setScalar(1 + Math.sin(t * 3) * 0.08);
+    ring1.rotation.z += 0.002;
+    ring2.rotation.z -= 0.003;
     stars.rotation.y = t * 0.08;
     const z = mo
       ? sp0
-      : 0; /* z-scroll: stars fly toward camera, planets recede */
+      : 0; /* z-scroll: stars fly toward camera, figures recede */
     stars.position.z = z * 40;
     g.position.set(gx * (1 - z * 1.2) + Math.sin(z * 6) * 1.5, z * 3, -z * 14);
     g.rotation.y = z * 2;
@@ -539,7 +607,7 @@ function apply() {
           )
       : e.setAttribute("aria-checked", String(!!ST[k]));
   });
-  $("#thBtn").textContent = root.dataset.theme === "dark" ? "🌙" : "☀️";
+  $("#thBtn").innerHTML = icon(root.dataset.theme === "dark" ? "moon" : "sun");
   if (window.__fx) {
     __fx.tint();
     __fx.on(ST.fx);
